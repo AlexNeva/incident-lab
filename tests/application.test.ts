@@ -125,6 +125,36 @@ describe("running application", () => {
     expect(count.count).toBe(1);
   });
 
+  test("ignores inactive products in saved carts and checkout", async () => {
+    const response = await fetch(`${base}/api/cart?saved=1`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      lines: [
+        {
+          productId: 1,
+          name: "Книга об архитектуре",
+          quantity: 1,
+          subtotal: 240000,
+        },
+      ],
+      total: 240000,
+    });
+
+    const order = await fetch(`${base}/api/orders`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        items: [
+          { productId: 1, quantity: 1 },
+          { productId: 4, quantity: 1 },
+        ],
+        coupon: "WELCOME",
+      }),
+    });
+    expect(order.status).toBe(201);
+    expect(await order.json()).toMatchObject({ total: 216000 });
+  });
+
   test("does not leak a previous request scope into the next exception", async () => {
     const response = await fetch(`${base}/__test__/error`, {
       headers: { "x-run-id": "second-run" },
